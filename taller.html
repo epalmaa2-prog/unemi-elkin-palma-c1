@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Factura - Sistema de Facturación</title>
+<style>
+/* --- ESTILOS IGUALES --- */
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f5f5f5;padding:20px;display:flex;align-items:center;justify-content:center;min-height:100vh}
+.container{max-width:1000px;width:100%;background:white;border-radius:8px;box-shadow:0 2px 20px rgba(0,0,0,.1);overflow:hidden}
+.invoice-header{background:#2c3e50;color:white;padding:12px 35px;display:flex;justify-content:space-between;align-items:center}
+.company-info h1{font-size:16px;margin-bottom:2px;font-weight:600}
+.company-info p{font-size:9px;opacity:.9;line-height:1.2}
+.invoice-number{text-align:right}
+.invoice-number h2{font-size:14px;margin-bottom:2px}
+.invoice-number p{font-size:10px;opacity:.95}
+.invoice-details{display:grid;grid-template-columns:1fr 1fr;gap:15px;padding:12px 35px;background:#fafafa;border-bottom:1px solid #e0e0e0}
+.detail-box h3{color:#2c3e50;font-size:9px;margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px;font-weight:600}
+.detail-box p{color:#555;font-size:9px;line-height:1.3}
+.invoice-content{display:grid;grid-template-columns:1.5fr 1fr;gap:20px;padding:20px 35px}
+.table-container{max-height:250px;overflow-y:auto;border:1px solid #e0e0e0;border-radius:4px}
+.items-table{width:100%;border-collapse:collapse}
+.items-table thead{background:#2c3e50;color:white;position:sticky;top:0;z-index:10}
+.items-table th,.items-table td{padding:10px 8px;font-size:11px}
+.items-table th{text-align:left;text-transform:uppercase}
+.items-table td:last-child,.items-table th:last-child{text-align:right}
+.btn-remove{background:#e74c3c;color:white;border:none;padding:4px 8px;border-radius:3px;font-size:10px;cursor:pointer}
+.btn-remove:hover{background:#c0392b}
+.add-product-section{padding:10px 35px;background:#f9f9f9;border-top:1px solid #e0e0e0;border-bottom:1px solid #e0e0e0}
+.form-row{display:grid;grid-template-columns:3fr 1fr 1fr 1fr auto;gap:12px;align-items:end}
+.form-group label{font-size:9px;color:#555;margin-bottom:3px;font-weight:500}
+.form-group input,.form-group select{padding:6px 8px;border:1px solid #ddd;border-radius:4px;font-size:11px}
+.btn-add{padding:6px 16px;background:#2c3e50;color:white;border:none;border-radius:4px;font-size:10px;font-weight:600;cursor:pointer}
+.btn-add:hover{background:#1a252f}
+.totals-box{background:#fafafa;border-radius:6px;padding:20px;border:1px solid #e0e0e0}
+.total-row{display:flex;justify-content:space-between;padding:8px 0;font-size:12px;color:#555}
+.total-row.grand-total{margin-top:10px;padding-top:10px;border-top:2px solid #2c3e50;font-size:16px;font-weight:700;color:#2c3e50}
+</style>
+</head>
+<body>
+<div class="container">
+    <div class="invoice-header">
+        <div class="company-info">
+            <h1>TechSolutions S.A.</h1>
+            <p>Av. Principal #123, Guayaquil | Tel: +593 4 123-4567 | RUC: 0999999999001</p>
+        </div>
+        <div class="invoice-number">
+            <h2>FACTURA</h2>
+            <p>#FAC-2025-0142</p>
+            <p style="font-size:11px;margin-top:3px;">27/10/2025</p>
+        </div>
+    </div>
+
+    <div class="invoice-details">
+        <div class="detail-box">
+            <h3>Cliente</h3>
+            <p>Empresa ABC Corp.</p>
+            <p>RUC: 0912345678001</p>
+            <p>Guayaquil, Ecuador</p>
+        </div>
+        <div class="detail-box">
+            <h3>Información</h3>
+            <p>Emisión: 27/10/2025</p>
+            <p>Vencimiento: 10/11/2025</p>
+            <p>Forma de Pago: Transferencia</p>
+        </div>
+    </div>
+
+    <div class="add-product-section">
+        <h3>Agregar Producto / Servicio</h3>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Seleccionar Producto/Servicio</label>
+                <select id="id-select-producto"><option value="">--Seleccione--</option></select>
+            </div>
+            <div class="form-group">
+                <label>Cantidad</label>
+                <input type="number" id="id-txt-cantidad" min="1" value="1">
+            </div>
+            <div class="form-group">
+                <label>Precio Unitario</label>
+                <input type="text" id="id-txt-precio" value="$0.00" readonly>
+            </div>
+            <div class="form-group">
+                <label>Total</label>
+                <input type="text" id="id-txt-total" value="$0.00" readonly>
+            </div>
+            <div class="form-group">
+                <button class="btn-add" id="id-btn-agregar">+ Agregar</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="invoice-content">
+        <div class="table-container">
+            <table class="items-table" id="id-table-detalle">
+                <thead>
+                    <tr>
+                        <th>Cod.</th>
+                        <th>Descripción</th>
+                        <th>P. Unit.</th>
+                        <th>Cant.</th>
+                        <th>Total</th>
+                        <th>Acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td colspan="6" style="text-align:center;">No hay productos en la factura</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="totals-box">
+            <h3>Resumen</h3>
+            <div class="total-row"><span>Subtotal:</span><span id="id-txt-subtotal">$0.00</span></div>
+            <div class="total-row"><span>IVA (15%):</span><span id="id-txt-iva">$0.00</span></div>
+            <div class="total-row grand-total"><span>TOTAL:</span><span id="id-txt-total-general">$0.00</span></div>
+        </div>
+    </div>
+</div>
+
+<script>
+const productos = [
+   ["0001", 3500, "Sistema Web Personalizado"],
+   ["0002", 500, "Computador Core I7"],
+   ["0003", 200, "Monitor LG 20 pulgadas"],
+   ["0004", 300, "Teléfono Celular Samsung"],
+   ["0005", 200, "Cámara profesional Web"]
+]
+
+const facturaDetalles = []
+const selectProducto = document.getElementById('id-select-producto')
+const txtCantidad = document.getElementById('id-txt-cantidad')
+const txtPrecio = document.getElementById('id-txt-precio')
+const txtTotal = document.getElementById('id-txt-total')
+const btnAgregar = document.getElementById('id-btn-agregar')
+const tablaDetalle = document.querySelector('#id-table-detalle tbody')
+const txtSubtotal = document.getElementById('id-txt-subtotal')
+const txtIva = document.getElementById('id-txt-iva')
+const txtTotalGeneral = document.getElementById('id-txt-total-general')
+
+fnCargarProductos()
+
+selectProducto.addEventListener('change', (e)=>{
+    const precio = parseFloat(e.target.value)
+    const cantidad = parseFloat(txtCantidad.value)
+    if(!isNaN(precio)){
+        txtPrecio.value = precio
+        txtTotal.value = (precio * cantidad).toFixed(2)
+    }
+})
+
+txtCantidad.addEventListener('change', ()=>{
+    const cantidad = parseFloat(txtCantidad.value)
+    const precio = parseFloat(txtPrecio.value)
+    txtTotal.value = (precio * cantidad).toFixed(2)
+})
+
+btnAgregar.addEventListener('click', (e)=>{
+    e.preventDefault()
+    const index = selectProducto.selectedIndex
+    if(index <= 0){alert('Seleccione un producto');return}
+    const codigo = selectProducto.options[index].dataset.codigo
+    const descripcion = selectProducto.options[index].textContent
+    const precio = parseFloat(txtPrecio.value)
+    const cantidad = parseFloat(txtCantidad.value)
+    const total = precio * cantidad
+
+    // Verificar si ya existe el producto
+    const existente = facturaDetalles.find(p => p[0] === codigo)
+    if(existente){
+        existente[3] += cantidad
+        existente[4] = existente[2] * existente[3]
+    }else{
+        facturaDetalles.push([codigo, descripcion, precio, cantidad, total])
+    }
+
+    fnPresentarDetalleFacturas()
+    fnCalcularTotales()
+})
+
+function fnPresentarDetalleFacturas(){
+    tablaDetalle.innerHTML = ''
+    if(facturaDetalles.length === 0){
+        tablaDetalle.innerHTML = `<tr><td colspan="6" style="text-align:center;">No hay productos en la factura</td></tr>`
+        return
+    }
+    facturaDetalles.forEach((item, index)=>{
+        const fila = document.createElement('tr')
+        fila.innerHTML = `
+            <td>${item[0]}</td>
+            <td>${item[1]}</td>
+            <td>$${item[2].toFixed(2)}</td>
+            <td>${item[3]}</td>
+            <td>$${item[4].toFixed(2)}</td>
+            <td><button class="btn-remove" data-index="${index}">X</button></td>
+        `
+        tablaDetalle.appendChild(fila)
+    })
+    // Asignar eventos eliminar
+    document.querySelectorAll('.btn-remove').forEach(btn=>{
+        btn.addEventListener('click', (e)=>{
+            const i = e.target.dataset.index
+            facturaDetalles.splice(i,1)
+            fnPresentarDetalleFacturas()
+            fnCalcularTotales()
+        })
+    })
+}
+
+function fnCalcularTotales(){
+    const subtotal = facturaDetalles.reduce((sum,p)=>sum+p[4],0)
+    const iva = subtotal * 0.15
+    const total = subtotal + iva
+    txtSubtotal.textContent = `$${subtotal.toFixed(2)}`
+    txtIva.textContent = `$${iva.toFixed(2)}`
+    txtTotalGeneral.textContent = `$${total.toFixed(2)}`
+}
+
+function fnCargarProductos(){
+    productos.forEach(p=>{
+        const option = document.createElement('option')
+        option.value = p[1]
+        option.dataset.codigo = p[0]
+        option.textContent = p[2]
+        selectProducto.appendChild(option)
+    })
+}
+</script>
+</body>
+</html>
